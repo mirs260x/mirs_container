@@ -36,3 +36,46 @@ services:
     stdin_open: true
     tty: true
     command: bash
+
+  ros-simulation:
+    extends:
+      service: ros
+    container_name: mirs260x-jazzy-simulation
+    environment:
+      ROS_DOMAIN_ID: 91
+
+  # rosの開発環境を継承し、明示的に選択した場合だけGPUを割り当てる。
+  ros-nvidia:
+    extends:
+      service: ros
+    container_name: mirs260x-jazzy-nvidia
+    profiles: [nvidia]
+    environment:
+      ROS_DOMAIN_ID: 90
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility,graphics,display
+      __NV_PRIME_RENDER_OFFLOAD: "1"
+      __GLX_VENDOR_LIBRARY_NAME: nvidia
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  ros-simulation-nvidia:
+    extends:
+      service: ros-simulation
+    container_name: mirs260x-jazzy-simulation-nvidia
+    profiles: [nvidia]
+    environment:
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility,graphics,display
+      __NV_PRIME_RENDER_OFFLOAD: "1"
+      __GLX_VENDOR_LIBRARY_NAME: nvidia
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

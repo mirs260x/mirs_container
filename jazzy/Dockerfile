@@ -16,6 +16,15 @@ RUN apt-get update && \
 
 RUN if [ ! -f /etc/ros/rosdep/sources.list.d/20-default.list ]; then rosdep init; fi
 
+# GLIMの公式バイナリ配布元。依存本体はpackage.xmlをrosdepで探索して導入する。
+RUN apt-get update && apt-get install -y curl gnupg ca-certificates && \
+    curl -fsSL https://koide3.github.io/ppa/ubuntu2404/KEY.gpg -o /tmp/koide3-key.gpg && \
+    gpg --dearmor --yes -o /usr/share/keyrings/koide3-ppa.gpg /tmp/koide3-key.gpg && \
+    echo "deb [signed-by=/usr/share/keyrings/koide3-ppa.gpg] https://koide3.github.io/ppa/ubuntu2404 ./" > /etc/apt/sources.list.d/koide3-ppa.list && \
+    apt-get update
+COPY rosdep-mirs.yaml /etc/ros/rosdep/mirs.yaml
+RUN echo "yaml file:///etc/ros/rosdep/mirs.yaml" > /etc/ros/rosdep/sources.list.d/10-mirs.list
+
 ARG UID=1000
 ARG GID=1000
 ARG USERNAME=developer
@@ -33,7 +42,6 @@ USER ${USERNAME}
 WORKDIR /home/${USERNAME}/ws
 
 RUN echo "source /opt/ros/jazzy/setup.bash" >> /home/${USERNAME}/.bashrc && \
-		echo "export ROS_DOMAIN_ID=${ROS_DOMAIN_ID}" >> ~/.bashrc && \
 	 	echo "[ -f install/setup.bash ] && source install/setup.bash" >> /home/${USERNAME}/.bashrc && \
     echo 'export PS1="\[\e[32m\]\u@mirs-sim\[\e[m\]:\[\e[34m\]\w\[\e[m\]\\$ "' >> /home/${USERNAME}/.bashrc && \
 		echo "export RCUTILS_COLORIZED_OUTPUT=1" >> /home/${USERNAME}/.bashrc && \

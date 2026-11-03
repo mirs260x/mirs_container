@@ -1,0 +1,4 @@
+# GLIM公式PPAをDockerfileで登録してから使用する。
+glim_ros:
+  ubuntu:
+    noble: [ros-jazzy-glim-ros]
