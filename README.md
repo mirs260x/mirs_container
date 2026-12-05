@@ -7,6 +7,27 @@ RViz や rqt を使うネイティブLinux環境では、起動前にX11転送�
 xhost +local:
 ```
 
+## ワークスペースの対応
+
+| サービス | ホストのワークスペース | コンテナ内の作業先 |
+|---|---|---|
+| `ros` / `ros-nvidia` | `ws_real` | `/home/developer/ws` |
+| `ros-simulation` / `ros-simulation-nvidia` | `ws_sim` | `/home/developer/ws` |
+
+両環境の`build/`・`install/`・`log/`・運用地図は別々です。
+シミュレーションのノード・launch・設定は独立したソースです。
+共有ロジックのヘッダ・Pythonモジュールと外部依存を読み取り専用で参照します。
+実機のlaunch・設定ディレクトリや`install/`はsimコンテナにマウントしません。
+simサービスは独立した定義で、特権・実機デバイス・ホストDBus・
+ホストネットワーク/IPC/PIDを使用しません。
+ROS操作は`docker compose exec ros-simulation bash`で行ってください。
+Foxgloveは`127.0.0.1:8766`をコンテナの8766番へ公開します。
+Compose設定は`ws_real/container`で管理し、第三のワークスペースは使用しません。
+
+ディレクトリ移動前から動いているコンテナは終了し、必要なサービスを
+`docker compose up -d --force-recreate <サービス名>`で作り直してください。
+ビルド成果物は各ワークスペースで再生成してください。
+
 ## 起動
 
 通常の`ros`サービスは物理デバイス用のROS Domain ID `90`、
@@ -14,11 +35,8 @@ xhost +local:
 コンテナ内の全端末がサービスごとのIDを継承します。
 
 ```bash
-# git cloneはワークスペース直下で
-cd mirs_workspace
-git clone https://github.com/mirs260x/mirs_container.git
-# 起動時には目的のディストリビューションのディレクトリに入ってください。
-cd mirs_workspace/mirs_container/jazzy
+# MIRSディレクトリからJazzyの設定へ移動
+cd ws_real/container/jazzy
 # イメージのビルド
 docker compose build
 # 実機用（Domain ID 90）
@@ -38,7 +56,7 @@ rosdep install --from-paths src --ignore-src --rosdistro jazzy -r -y
 GPUの割り当てには[ComposeのGPU予約](https://docs.docker.com/compose/how-tos/gpu-support/)を使います。
 Gazebo・RVizの描画用にgraphics・display、GPU確認用にutilityのドライバ機能も有効にします。
 
-`ws/container/jazzy`または`ws/container/humble`で、サービス名を指定して起動します。
+`ws_real/container/jazzy`または`ws_real/container/humble`で、サービス名を指定して起動します。
 `ros-nvidia`は`extends`で`ros`の開発環境を継承し、GPU設定を追加した実機用サービスです。
 `nvidia`プロファイルに属するため、通常の`docker compose up -d`では起動しません。
 サービス名を明示するとプロファイルの指定なしで起動できます。
@@ -71,8 +89,8 @@ docker compose up -d ros-simulation
 docker compose exec ros-simulation bash
 ```
 
-GPU用コンテナ名には`-nvidia`が付きます。各サービスはホストの通信・機器を共有するため、
-ROSノードの重複起動を避けるよう片方だけを使います。
+GPU用コンテナ名には`-nvidia`が付きます。実機・simそれぞれでCPU版とGPU版の
+同時起動を避け、どちらか一方を使います。
 切り替え時は上記の`down`で起動中のコンテナを削除してください。
 `docker compose --profile nvidia up -d`は両方を起動対象にするため使用せず、
 サービス名を指定してGPU構成を選びます。既存コンテナ内だけに保存したデータは
@@ -82,6 +100,8 @@ ROSノードの重複起動を避けるよう片方だけを使います。
 RTAB-MapのICP処理が自動的にGPU化される設定でもありません。
 
 ## コンテナ内エイリアス
+
+`mirs`・`slam`・`nav`・`savemap`は実機用です。simではsimulationのlaunchを明示してください。
 
 | エイリアス | 実体 |
 |---|---|
@@ -120,5 +140,15 @@ rosdep install --from-paths src --ignore-src --rosdistro jazzy -r -y
 
 GLIMは公式PPAのCPU版を使います。Jazzy・HumbleのDockerfileに配布元とローカルrosdep定義を
 登録しています。設定追加前に作成したイメージは再ビルドが必要です。
-Linefitはこの環境用のapt配布を確認できていないため、`linefit.repos`で固定したソース取得を使います。
+Linefitはこの環境用のapt配布を確認できていないため、`ws_sim/linefit.repos`で固定したソース取得を使います。
 第三者ソースやインストール済み依存の直接編集は行いません。
+
+## 運用地図の保存先
+
+`savemap <名前>`は`/home/developer/ws/maps/real/<名前>.yaml`と画像へ保存します。
+`savemap`関数はDockerイメージ作成時に設定するため、既存コンテナではイメージ再ビルド後に反映されます。
+再ビルド前はmirsのREADMEにある`map_saver_cli`コマンドで同じ保存先を指定してください。
+実機サービスではホストの`ws_real/maps/real/`に保存されます。
+シミュレーションサービスの地図は`/home/developer/ws/maps/simulation/`
+（ホストの`ws_sim/maps/simulation/`）、
+配布サンプルはmirsパッケージ内の`maps/es.yaml`です。

@@ -35,11 +35,40 @@ services:
     command: bash
 
   ros-simulation:
-    extends:
-      service: ros
+    build:
+      context: .
     container_name: mirs260x-humble-simulation
     environment:
-      ROS_DOMAIN_ID: 91
+      DISPLAY: ${DISPLAY}
+      XDG_RUNTIME_DIR: /tmp/runtime-developer
+      QT_X11_NO_MITSHM: "1"
+      ROS_DOMAIN_ID: "91"
+    ports:
+      - "127.0.0.1:8766:8766"
+    volumes:
+      - type: bind
+        source: ../../../ws_sim
+        target: /home/developer/ws
+      # 共通ロジックと外部依存だけを参照する。実機設定・起動定義は公開しない。
+      - type: bind
+        source: ../../src/original/nodding_lidar/include/nodding_lidar
+        target: /home/developer/ws_real/src/original/nodding_lidar/include/nodding_lidar
+        read_only: true
+      - type: bind
+        source: ../../src/original/coverage/coverage
+        target: /home/developer/ws_real/src/original/coverage/coverage
+        read_only: true
+      - type: bind
+        source: ../../src/thirdparty
+        target: /home/developer/ws_real/src/thirdparty
+        read_only: true
+      - type: bind
+        source: /tmp/.X11-unix
+        target: /tmp/.X11-unix
+        read_only: true
+    stdin_open: true
+    tty: true
+    command: bash
 
   # rosの開発環境を継承し、明示的に選択した場合だけGPUを割り当てる。
   ros-nvidia:

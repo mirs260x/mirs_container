@@ -51,6 +51,6 @@ RUN echo "source /opt/ros/jazzy/setup.bash" >> /home/${USERNAME}/.bashrc && \
     echo "alias slam='ros2 launch mirs slam_launch.py'" >> /home/${USERNAME}/.bashrc && \
     echo "alias nav='ros2 launch mirs nav_launch.py'" >> /home/${USERNAME}/.bashrc && \
     echo "alias bagrec='ros2 bag record /imu/data_raw /imu/mag /scan /odom /tf /tf_static /cmd_vel -o field_\$(date +%F_%H%M)'" >> /home/${USERNAME}/.bashrc && \
-    echo "savemap() { ros2 run nav2_map_server map_saver_cli -f \"/home/${USERNAME}/ws/src/original/mirs/maps/\$1\" --ros-args -p map_subscribe_transient_local:=true -p save_map_timeout:=10.0; }" >> /home/${USERNAME}/.bashrc
+    echo "savemap() { mkdir -p \"/home/${USERNAME}/ws/maps/real\" && ros2 run nav2_map_server map_saver_cli -f \"/home/${USERNAME}/ws/maps/real/\$1\" --ros-args -p map_subscribe_transient_local:=true -p save_map_timeout:=10.0; }" >> /home/${USERNAME}/.bashrc
 
 CMD ["bash"]
